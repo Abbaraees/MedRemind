@@ -1,11 +1,26 @@
-<div align="center">
+# MedRemind PWA
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+Mobile-based Medication Reminder System built with Vue 3 (Options API) and Firebase.
 
-  <h1>Built with AI Studio</h2>
+## Features
+- Medication scheduling with multiple daily doses
+- Smart push notifications and reminders
+- Compliance tracking with visual progress gauges
+- Detailed adherence reports and history
+- Caregiver alert system for missed doses
+- PWA support (offline persistence, installable)
+- Admin dashboard for system-wide stats
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+## Setup
+1. Configure Firebase in `src/firebase/config.js` and `public/firebase-messaging-sw.js`.
+2. Install dependencies: `npm install`
+3. Run development server: `npm run dev`
+4. Build for production: `npm run build`
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+## Deployment
+1. Build the app: `npm run build`
+2. Deploy to Firebase: `firebase deploy`
 
-</div>
+## Author
+Ummusalma Sani
+MAAUN/22/ITC/0047

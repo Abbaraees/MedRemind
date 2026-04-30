@@ -1,0 +1,84 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() { return request.auth != null; }
+    function isOwner(uid) { return isSignedIn() && request.auth.uid == uid; }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isAdmin() { return isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+
+    function isValidId(id) { 
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); 
+    }
+
+    // --- Validations ---
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['name', 'email', 'role']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.email is string && data.email.size() > 0 &&
+             data.role in ['patient', 'caregiver', 'admin'];
+    }
+
+    function isValidMedication(data) {
+      return data.keys().hasAll(['userId', 'name', 'dosage', 'frequency', 'reminderTimes', 'startDate']) &&
+             data.userId == request.auth.uid &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.dosage is number &&
+             data.frequency in ['once_daily', 'twice_daily', 'three_times', 'four_times', 'custom'] &&
+             data.reminderTimes is list && data.reminderTimes.size() > 0 && data.reminderTimes.size() <= 12;
+    }
+
+    function isValidLog(data) {
+      return data.keys().hasAll(['userId', 'medicationId', 'scheduledTime', 'status', 'dateString']) &&
+             data.userId == request.auth.uid &&
+             data.status in ['pending', 'taken', 'missed', 'skipped'] &&
+             data.dateString is string && data.dateString.size() == 10;
+    }
+
+    // --- Rules ---
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(userId) && isValidUser(incoming());
+      allow update: if isOwner(userId) && isValidUser(incoming()) && 
+                    incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'caregiverEmail', 'notificationsEnabled', 'soundEnabled', 'fcmToken']);
+    }
+
+    match /medications/{medId} {
+      allow get: if isOwner(existing().userId) || isAdmin();
+      allow list: if isOwner(resource.data.userId) || isAdmin();
+      allow create: if isSignedIn() && isValidMedication(incoming());
+      allow update: if isOwner(existing().userId) && isValidMedication(incoming()) &&
+                    incoming().userId == existing().userId;
+      allow delete: if isOwner(existing().userId);
+    }
+
+    match /adherenceLogs/{logId} {
+      allow get: if isOwner(existing().userId) || isAdmin();
+      allow list: if isOwner(resource.data.userId) || isAdmin();
+      allow create: if isSignedIn() && isValidLog(incoming());
+      allow update: if isOwner(existing().userId) && isValidLog(incoming()) &&
+                    incoming().diff(existing()).affectedKeys().hasOnly(['status', 'actionTime']);
+      allow delete: if isOwner(existing().userId) || isAdmin();
+    }
+
+    match /caregiverLinks/{linkId} {
+      allow read: if isSignedIn() && (isOwner(resource.data.patientUID) || isOwner(resource.data.caregiverUID));
+      allow create: if isOwner(incoming().patientUID);
+      allow update: if isOwner(existing().caregiverUID) && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+    }
+
+    match /admins/{adminId} {
+      allow read: if isSignedIn();
+    }
+  }
+}

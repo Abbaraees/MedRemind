@@ -1,0 +1,6 @@
+{
+  "name": "MedRemind",
+  "description": "A mobile-based medication reminder system (PWA) for patients with caregiver alerts and adherence tracking.",
+  "requestFramePermissions": ["notifications"],
+  "majorCapabilities": []
+}
